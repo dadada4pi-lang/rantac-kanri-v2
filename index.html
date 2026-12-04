@@ -917,6 +917,11 @@ input.att-input[type="time"]{min-width:0}
     <button class="btn-secondary task-filter-btn" data-status="対応中" onclick="setTaskFilter('対応中')" style="flex:1;min-width:70px">対応中</button>
     <button class="btn-secondary task-filter-btn" data-status="完了" onclick="setTaskFilter('完了')" style="flex:1;min-width:70px">完了</button>
   </div>
+  <div id="taskPersonFilterWrap" style="padding:8px 12px 0;display:none">
+    <select id="taskPersonFilter" class="att-input" onchange="setTaskPersonFilter(this.value)">
+      <option value="">担当者: 全員</option>
+    </select>
+  </div>
   <div id="taskList" style="padding:12px"></div>
 </div>
 
@@ -3978,6 +3983,7 @@ const TASK_STATUS_LIST = ['未対応', '対応中', '完了'];
 const TASK_STATUS_COLOR = { '未対応':'#e53935', '対応中':'#f57c00', '完了':'#43a047' };
 const TASK_MANAGERS = ['yamada', 'kamiya', 'kaicho'];
 let _taskFilter = '';
+let _taskPersonFilter = '';
 let _taskListCache = [];
 let _currentTaskId = null;
 let _taskEditMode = false;
@@ -4024,6 +4030,25 @@ function setTaskFilter(status) {
   renderTaskList();
 }
 
+function setTaskPersonFilter(user) {
+  _taskPersonFilter = user;
+  renderTaskList();
+}
+
+function updateTaskPersonFilterUI() {
+  const wrap = document.getElementById('taskPersonFilterWrap');
+  const sel = document.getElementById('taskPersonFilter');
+  if (!wrap || !sel) return;
+  const canFilter = isTaskManager(currentUser) || OPS_USERS.includes(currentUser);
+  wrap.style.display = canFilter ? '' : 'none';
+  if (!canFilter) return;
+  const people = Array.from(new Set(myVisibleTasks(_taskListCache).map(t => t.requestedBy).filter(Boolean)));
+  const prev = _taskPersonFilter;
+  sel.innerHTML = '<option value="">担当者: 全員</option>' +
+    people.map(u => `<option value="${u}">担当者: ${USER_NAMES[u] || u}</option>`).join('');
+  if (people.includes(prev)) sel.value = prev; else { sel.value = ''; _taskPersonFilter = ''; }
+}
+
 function fmtTaskDate(dateStr) {
   const d = new Date(dateStr);
   if (isNaN(d)) return dateStr;
@@ -4048,6 +4073,7 @@ function renderTaskScreen() {
     .then(r => r.json())
     .then(list => {
       _taskListCache = Array.isArray(list) ? list : [];
+      updateTaskPersonFilterUI();
       renderTaskList();
     })
     .catch(() => { listEl.innerHTML = '<div style="text-align:center;color:#e53935;padding:20px;font-size:13px">読み込みに失敗しました</div>'; });
@@ -4058,6 +4084,7 @@ function renderTaskList() {
   if (!listEl) return;
   let list = myVisibleTasks(_taskListCache);
   if (_taskFilter) list = list.filter(t => t.status === _taskFilter);
+  if (_taskPersonFilter) list = list.filter(t => t.requestedBy === _taskPersonFilter);
   if (!list.length) { listEl.innerHTML = '<div style="text-align:center;color:#888;padding:20px;font-size:13px">タスクはありません</div>'; return; }
   listEl.innerHTML = list.map(t => {
     const color = TASK_STATUS_COLOR[t.status] || '#888';
