@@ -3980,6 +3980,7 @@ const TASK_MANAGERS = ['yamada', 'kamiya', 'kaicho'];
 let _taskFilter = '';
 let _taskListCache = [];
 let _currentTaskId = null;
+let _taskEditMode = false;
 let _taskPhotoDataUrl = '';
 
 function isTaskManager(u) { return TASK_MANAGERS.includes(u || currentUser); }
@@ -4062,13 +4063,13 @@ function renderTaskList() {
     const assigneeStr = t.shared ? (t.assignedTo ? (USER_NAMES[t.assignedTo] || t.assignedTo) : '未定') : '共有なし（自分用メモ）';
     const photoMark = t.photoId ? '<span style="font-size:12px;margin-left:6px">📷</span>' : '';
     const contactStr = t.contactPerson ? `<span style="font-size:12px;color:#888;margin-left:8px">面談者: ${t.contactPerson}</span>` : '';
-    return `<div onclick="openTaskDetail('${t.id}')" style="background:#fff;border:1px solid #eee;border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.05);cursor:pointer">
+    return `<div onclick="openTaskDetail('${t.id}')" style="background:#fff;border:1px solid #eee;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.05);cursor:pointer">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-        <div style="font-weight:700;font-size:14px">${t.facility||''}${photoMark}</div>
-        <span style="background:${color};color:#fff;border-radius:12px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap">${t.status}</span>
+        <div style="font-weight:800;font-size:18px">${t.facility||''}${photoMark}</div>
+        <span style="background:${color};color:#fff;border-radius:12px;padding:4px 12px;font-size:14px;font-weight:700;white-space:nowrap">${t.status}</span>
       </div>
-      <div style="font-size:13px;color:#333;white-space:pre-wrap;margin:6px 0">${t.content||''}</div>
-      <div style="font-size:12px;color:#888">依頼者: ${USER_NAMES[t.requestedBy]||t.requestedBy||''} → ${assigneeStr}${contactStr}${dueStr}</div>
+      <div style="font-size:16px;color:#222;white-space:pre-wrap;margin:8px 0;font-weight:600">${t.content||''}</div>
+      <div style="font-size:13px;color:#888">依頼者: ${USER_NAMES[t.requestedBy]||t.requestedBy||''} → ${assigneeStr}${contactStr}${dueStr}</div>
     </div>`;
   }).join('');
 }
@@ -4079,31 +4080,44 @@ function openTaskDetail(id) {
 }
 
 function renderTaskDetailScreen() {
+  _taskEditMode = false;
+  renderTaskDetailBody();
+}
+
+function renderTaskDetailBody() {
   const body = document.getElementById('taskDetailBody');
   const t = _taskListCache.find(x => x.id === _currentTaskId);
   if (!t) { body.innerHTML = '<div style="text-align:center;color:#888;padding:20px;font-size:13px">タスクが見つかりません</div>'; return; }
-  const dueStr = t.dueDate ? `<div style="font-size:13px;color:#888;margin-top:4px">期限: ${t.dueDate}</div>` : '';
-  const photoHtml = t.photoId ? `<div id="taskPhotoView" style="margin-top:10px;color:#888;font-size:13px">写真を読み込み中...</div>` : '';
+  if (_taskEditMode) { renderTaskEditForm(t); return; }
+
+  const dueStr = t.dueDate ? `<div style="font-size:16px;color:#555;margin-top:6px">期限: <b>${t.dueDate}</b></div>` : '';
+  const photoHtml = t.photoId ? `<div id="taskPhotoView" style="margin-top:14px;color:#888;font-size:14px">写真を読み込み中...</div>` : '';
   const statusButtons = TASK_STATUS_LIST.map(s => {
     const active = s === t.status;
     const color = TASK_STATUS_COLOR[s];
-    return `<button onclick="setTaskStatus('${t.id}','${s}')" style="flex:1;padding:10px 0;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;border:2px solid ${color};background:${active ? color : '#fff'};color:${active ? '#fff' : color}">${s}</button>`;
+    return `<button onclick="setTaskStatus('${t.id}','${s}')" style="flex:1;padding:14px 0;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;border:2px solid ${color};background:${active ? color : '#fff'};color:${active ? '#fff' : color}">${s}</button>`;
   }).join('');
-  const contactHtml = t.contactPerson ? `<div style="font-size:13px;color:#888;margin-top:2px">面談者: ${t.contactPerson}</div>` : '';
+  const contactHtml = t.contactPerson ? `<div style="font-size:16px;color:#333;margin-top:6px">依頼者: <b>${t.contactPerson}</b></div>` : '';
   const shareHtml = t.shared
-    ? `<div style="font-size:13px;color:#888;margin-top:2px">依頼先: ${t.assignedTo ? (USER_NAMES[t.assignedTo]||t.assignedTo) : '未定'}</div>`
-    : `<div style="font-size:13px;color:#888;margin-top:2px">共有なし（自分用メモ）</div>`;
-  body.innerHTML = `<div style="background:#fff;border:1px solid #eee;border-radius:10px;padding:14px">
-    <div style="font-weight:700;font-size:16px">${t.facility||''}</div>
-    <div style="font-size:14px;color:#333;white-space:pre-wrap;margin-top:8px">${t.content||''}</div>
-    ${dueStr}
-    <div style="font-size:13px;color:#888;margin-top:8px">依頼者: ${USER_NAMES[t.requestedBy]||t.requestedBy||''}</div>
+    ? `<div style="font-size:16px;color:#333;margin-top:6px">担当者: <b>${t.assignedTo ? (USER_NAMES[t.assignedTo]||t.assignedTo) : '未定'}</b></div>`
+    : `<div style="font-size:15px;color:#e67e00;margin-top:6px;font-weight:700">共有なし（自分用メモ）</div>`;
+  body.innerHTML = `<div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:20px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+      <div style="font-weight:800;font-size:26px;line-height:1.3">${t.facility||''}</div>
+      <button onclick="startTaskEdit()" style="white-space:nowrap;background:none;border:1.5px solid var(--blue);color:var(--blue);border-radius:8px;padding:6px 14px;font-size:14px;font-weight:700;cursor:pointer">編集</button>
+    </div>
     ${contactHtml}
+    ${dueStr}
+    <div style="margin-top:16px;border:2px solid #333;border-radius:16px;padding:16px">
+      <div style="font-size:13px;color:#888;font-weight:700;margin-bottom:4px">タスク</div>
+      <div style="font-size:20px;color:#222;white-space:pre-wrap;font-weight:700">${t.content||''}</div>
+    </div>
     ${shareHtml}
+    <div style="font-size:14px;color:#888;margin-top:6px">登録者: ${USER_NAMES[t.requestedBy]||t.requestedBy||''}</div>
     ${photoHtml}
-    <div class="sec-label" style="margin:16px 0 8px">進捗</div>
+    <div class="sec-label" style="margin:20px 0 8px;font-size:15px">進捗</div>
     <div style="display:flex;gap:8px">${statusButtons}</div>
-    <button onclick="deleteTask('${t.id}')" style="width:100%;margin-top:16px;background:none;border:1px solid #e53935;color:#e53935;border-radius:10px;padding:10px 0;font-size:13px;cursor:pointer">このタスクを削除</button>
+    <button onclick="deleteTask('${t.id}')" style="width:100%;margin-top:18px;background:none;border:1px solid #e53935;color:#e53935;border-radius:10px;padding:12px 0;font-size:15px;cursor:pointer">このタスクを削除</button>
   </div>`;
   if (t.photoId) {
     fetch(GAS_URL + '?type=get_task_photo&id=' + encodeURIComponent(t.photoId))
@@ -4122,6 +4136,86 @@ function renderTaskDetailScreen() {
         if (el) el.textContent = '写真の読み込みに失敗しました';
       });
   }
+}
+
+function startTaskEdit() {
+  _taskEditMode = true;
+  renderTaskDetailBody();
+}
+
+function cancelTaskEdit() {
+  _taskEditMode = false;
+  renderTaskDetailBody();
+}
+
+function renderTaskEditForm(t) {
+  const body = document.getElementById('taskDetailBody');
+  body.innerHTML = `<div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:20px">
+    <div class="att-section">
+      <div class="att-label">施設名</div>
+      <input id="taskEditFacility" class="att-input" type="text" value="${(t.facility||'').replace(/"/g,'&quot;')}">
+    </div>
+    <div class="att-section">
+      <div class="att-label">依頼者（任意）</div>
+      <input id="taskEditContactPerson" class="att-input" type="text" value="${(t.contactPerson||'').replace(/"/g,'&quot;')}">
+    </div>
+    <div class="att-section">
+      <div class="att-label">タスク内容</div>
+      <textarea id="taskEditContent" style="width:100%;box-sizing:border-box;min-height:90px;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:16px;font-family:inherit">${t.content||''}</textarea>
+    </div>
+    <div class="att-section">
+      <div class="att-label">期限（任意）</div>
+      <input id="taskEditDueDate" class="att-input" type="date" value="${t.dueDate||''}">
+    </div>
+    <div class="att-section">
+      <label style="display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer">
+        <input id="taskEditShareToggle" type="checkbox" ${t.shared ? 'checked' : ''} onchange="toggleTaskEditShareUI()" style="width:18px;height:18px">
+        業務に共有する
+      </label>
+      <div id="taskEditAssigneeWrap" style="margin-top:8px;display:${t.shared ? '' : 'none'}">
+        <div class="att-label">担当者</div>
+        <select id="taskEditAssignee" class="att-input">
+          <option value="" ${!t.assignedTo ? 'selected' : ''}>未定</option>
+          <option value="tajima" ${t.assignedTo==='tajima' ? 'selected' : ''}>田嶋</option>
+          <option value="horiuchi" ${t.assignedTo==='horiuchi' ? 'selected' : ''}>堀内</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button onclick="cancelTaskEdit()" style="flex:1;background:none;border:1.5px solid #888;color:#555;border-radius:10px;padding:12px 0;font-size:15px;font-weight:700;cursor:pointer">キャンセル</button>
+      <button onclick="saveTaskEdit('${t.id}')" style="flex:2;background:var(--blue);border:none;color:#fff;border-radius:10px;padding:12px 0;font-size:15px;font-weight:700;cursor:pointer">保存する</button>
+    </div>
+    <div id="taskEditStatus" style="text-align:center;font-size:13px;margin-top:8px"></div>
+  </div>`;
+}
+
+function toggleTaskEditShareUI() {
+  const on = document.getElementById('taskEditShareToggle').checked;
+  const wrap = document.getElementById('taskEditAssigneeWrap');
+  if (wrap) wrap.style.display = on ? '' : 'none';
+}
+
+function saveTaskEdit(id) {
+  const facility = document.getElementById('taskEditFacility').value.trim();
+  const contactPerson = document.getElementById('taskEditContactPerson').value.trim();
+  const content = document.getElementById('taskEditContent').value.trim();
+  const dueDate = document.getElementById('taskEditDueDate').value;
+  const shared = document.getElementById('taskEditShareToggle').checked;
+  const assignedTo = shared ? document.getElementById('taskEditAssignee').value : '';
+  const status = document.getElementById('taskEditStatus');
+  if (!facility || !content) { alert('施設名とタスク内容を入力してください'); return; }
+  status.textContent = '保存中...';
+  status.style.color = '#888';
+  const params = new URLSearchParams({ type: 'update_task', id, facility, contactPerson, content, dueDate, assignedTo, shared: shared ? '1' : '0', user: currentUser });
+  fetch(GAS_URL + '?' + params.toString(), { mode: 'no-cors' })
+    .then(() => {
+      const t = _taskListCache.find(x => x.id === id);
+      if (t) { t.facility = facility; t.contactPerson = contactPerson; t.content = content; t.dueDate = dueDate; t.assignedTo = assignedTo; t.shared = shared; }
+      _taskEditMode = false;
+      renderTaskDetailBody();
+      loadTaskHomeBadge();
+    })
+    .catch(() => { status.textContent = '❌ 保存に失敗しました'; status.style.color = '#e53935'; });
 }
 
 function setTaskStatus(id, status) {
