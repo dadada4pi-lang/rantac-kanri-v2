@@ -4334,7 +4334,9 @@ document.addEventListener('change', function(e) {
   }
 });
 
+let _taskSubmitting = false;
 function submitTask() {
+  if (_taskSubmitting) return;
   const facility = document.getElementById('taskFacility').value.trim();
   const contactPerson = document.getElementById('taskContactPerson').value.trim();
   const content = document.getElementById('taskContent').value.trim();
@@ -4343,6 +4345,9 @@ function submitTask() {
   const assignedTo = shared ? document.getElementById('taskAssignee').value : '';
   const status = document.getElementById('taskSubmitStatus');
   if (!content) { alert('依頼内容を入力してください'); return; }
+  _taskSubmitting = true;
+  const submitBtn = document.querySelector('#taskFormSection .btn-submit');
+  if (submitBtn) submitBtn.disabled = true;
   status.textContent = '送信中...';
   status.style.color = '#888';
   const id = (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2)));
@@ -4373,9 +4378,15 @@ function submitTask() {
       document.getElementById('taskPhoto').value = '';
       document.getElementById('taskPhotoPreview').innerHTML = '';
       _taskPhotoDataUrl = '';
+      _taskSubmitting = false;
       renderTaskScreen();
     })
-    .catch(() => { status.textContent = '❌ 送信に失敗しました'; status.style.color = '#e53935'; });
+    .catch(() => {
+      status.textContent = '❌ 送信に失敗しました';
+      status.style.color = '#e53935';
+      _taskSubmitting = false;
+      if (submitBtn) submitBtn.disabled = false;
+    });
 }
 
 function openDeliveryPlan() {
