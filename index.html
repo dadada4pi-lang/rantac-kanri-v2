@@ -880,8 +880,16 @@ input.att-input[type="time"]{min-width:0}
       <div id="taskFacilitySug" class="suggestions" style="display:none"></div>
     </div>
     <div class="att-section">
+      <div class="att-label">面談者（任意）</div>
+      <input id="taskContactPerson" class="att-input" type="text" placeholder="例：○○院長">
+    </div>
+    <div class="att-section">
       <div class="att-label">依頼内容</div>
       <textarea id="taskContent" style="width:100%;box-sizing:border-box;min-height:70px;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:14px;font-family:inherit" placeholder="例：価格表を再送してほしい"></textarea>
+    </div>
+    <div class="att-section">
+      <div class="att-label">期限（任意）</div>
+      <input id="taskDueDate" class="att-input" type="date">
     </div>
     <div id="taskShareSection" class="att-section">
       <label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer">
@@ -4187,12 +4195,16 @@ function renderTaskDetailBody() {
   }).join('');
   const headerColor = TASK_TARGET_COLOR[t.assignedTo] || '#555';
   const toLabel = t.shared ? (t.assignedTo ? (USER_NAMES[t.assignedTo] || t.assignedTo) : '未定') : '自分用メモ';
+  const contactHtml = t.contactPerson ? `<div style="font-size:16px;color:#333;margin-top:6px">面談者: <b>${t.contactPerson}</b></div>` : '';
+  const dueStr = t.dueDate ? `<div style="font-size:16px;color:#555;margin-top:6px">期限: <b>${t.dueDate}</b></div>` : '';
   body.innerHTML = `<div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:20px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
       <div style="font-size:24px;font-weight:800;color:${headerColor}">${USER_NAMES[t.requestedBy]||t.requestedBy||''} → ${toLabel}</div>
       <button onclick="startTaskEdit()" style="white-space:nowrap;background:none;border:1.5px solid var(--blue);color:var(--blue);border-radius:8px;padding:6px 14px;font-size:14px;font-weight:700;cursor:pointer">編集</button>
     </div>
     <div style="font-weight:700;font-size:20px;line-height:1.3;margin-top:10px">${t.facility||''}</div>
+    ${contactHtml}
+    ${dueStr}
     <div style="margin-top:16px;border:2px solid #333;border-radius:16px;padding:16px">
       <div style="font-size:13px;color:#888;font-weight:700;margin-bottom:4px">タスク</div>
       <div style="font-size:20px;color:#222;white-space:pre-wrap;font-weight:700">${t.content||''}</div>
@@ -4240,8 +4252,16 @@ function renderTaskEditForm(t) {
       <div id="taskEditFacilitySug" class="suggestions" style="display:none"></div>
     </div>
     <div class="att-section">
+      <div class="att-label">面談者（任意）</div>
+      <input id="taskEditContactPerson" class="att-input" type="text" value="${(t.contactPerson||'').replace(/"/g,'&quot;')}">
+    </div>
+    <div class="att-section">
       <div class="att-label">タスク内容</div>
       <textarea id="taskEditContent" style="width:100%;box-sizing:border-box;min-height:90px;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:16px;font-family:inherit">${t.content||''}</textarea>
+    </div>
+    <div class="att-section">
+      <div class="att-label">期限（任意）</div>
+      <input id="taskEditDueDate" class="att-input" type="date" value="${t.dueDate||''}">
     </div>
     <div class="att-section">
       <label style="display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer">
@@ -4272,11 +4292,10 @@ function toggleTaskEditShareUI() {
 }
 
 function saveTaskEdit(id) {
-  const existing = _taskListCache.find(x => x.id === id) || {};
   const facility = document.getElementById('taskEditFacility').value.trim();
-  const contactPerson = existing.contactPerson || '';
+  const contactPerson = document.getElementById('taskEditContactPerson').value.trim();
   const content = document.getElementById('taskEditContent').value.trim();
-  const dueDate = existing.dueDate || '';
+  const dueDate = document.getElementById('taskEditDueDate').value;
   const shared = document.getElementById('taskEditShareToggle').checked;
   const assignedTo = shared ? document.getElementById('taskEditAssignee').value : '';
   const status = document.getElementById('taskEditStatus');
@@ -4367,9 +4386,9 @@ let _taskSubmitting = false;
 function submitTask() {
   if (_taskSubmitting) return;
   const facility = document.getElementById('taskFacility').value.trim();
-  const contactPerson = '';
+  const contactPerson = document.getElementById('taskContactPerson').value.trim();
   const content = document.getElementById('taskContent').value.trim();
-  const dueDate = '';
+  const dueDate = document.getElementById('taskDueDate').value;
   const shared = document.getElementById('taskShareToggle').checked;
   const assignedTo = shared ? document.getElementById('taskAssignee').value : '';
   const status = document.getElementById('taskSubmitStatus');
@@ -4398,7 +4417,9 @@ function submitTask() {
       document.getElementById('taskFacility').value = '';
       const taskFacSug = document.getElementById('taskFacilitySug');
       if (taskFacSug) taskFacSug.style.display = 'none';
+      document.getElementById('taskContactPerson').value = '';
       document.getElementById('taskContent').value = '';
+      document.getElementById('taskDueDate').value = '';
       document.getElementById('taskAssignee').value = '';
       document.getElementById('taskShareToggle').checked = true;
       toggleTaskShareUI();
