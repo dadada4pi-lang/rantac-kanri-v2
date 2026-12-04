@@ -874,8 +874,9 @@ input.att-input[type="time"]{min-width:0}
   <div id="taskFormSection" style="padding:12px">
     <div class="sec-label" style="margin-bottom:8px">新規登録</div>
     <div class="att-section">
-      <div class="att-label">施設名</div>
-      <input id="taskFacility" class="att-input" type="text" placeholder="例：○○動物病院">
+      <div class="att-label">施設名（任意・キーワード検索）</div>
+      <input id="taskFacility" class="att-input" type="text" placeholder="例：まさき　/ 茶屋ヶ坂" autocomplete="off" oninput="renderFacilitySuggestions(this.value,'taskFacilitySug','taskFacility')">
+      <div id="taskFacilitySug" class="suggestions" style="display:none"></div>
     </div>
     <div class="att-section">
       <div class="att-label">面談者（任意）</div>
@@ -3991,6 +3992,32 @@ let _taskPhotoDataUrl = '';
 
 function isTaskManager(u) { return TASK_MANAGERS.includes(u || currentUser); }
 
+function renderFacilitySuggestions(val, sugId, inputId) {
+  const sug = document.getElementById(sugId);
+  if (!sug) return;
+  if (!val.trim()) { sug.style.display = 'none'; return; }
+  const results = searchDB(val.trim());
+  if (!results.length) { sug.innerHTML = '<div style="padding:12px;font-size:13px;color:#aaa">見つかりませんでした</div>'; sug.style.display = 'block'; return; }
+  sug.innerHTML = results.map(f => {
+    const closed = todayClosed(f);
+    const cdDays = (f.cd && f.cd.length) ? `休診：${f.cd.map(d => DAYS[d] + '曜').join('・')}` : '';
+    return `<div class="sug-item" onclick="selectTaskFacility('${inputId}','${sugId}','${f.n.replace(/'/g, "\\'")}')">
+      <div class="sug-name">${f.n}</div>
+      <div class="sug-addr">${f.a || ''}</div>
+      ${cdDays ? `<div style="font-size:11px;color:#e67e22;margin-top:2px">🗓 ${cdDays}</div>` : ''}
+      ${closed ? '<span class="badge b-closed">本日休診</span>' : ''}
+    </div>`;
+  }).join('');
+  sug.style.display = 'block';
+}
+
+function selectTaskFacility(inputId, sugId, name) {
+  const input = document.getElementById(inputId);
+  if (input) input.value = name;
+  const sug = document.getElementById(sugId);
+  if (sug) sug.style.display = 'none';
+}
+
 // 自分が関わるタスクだけに絞る。管理者は全件、業務担当は自分が依頼先のもの、
 // 営業は自分が登録したものだけが見える（個人ごとの管理にするため）。
 function myVisibleTasks(list) {
@@ -4181,8 +4208,9 @@ function renderTaskEditForm(t) {
   const body = document.getElementById('taskDetailBody');
   body.innerHTML = `<div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:20px">
     <div class="att-section">
-      <div class="att-label">施設名</div>
-      <input id="taskEditFacility" class="att-input" type="text" value="${(t.facility||'').replace(/"/g,'&quot;')}">
+      <div class="att-label">施設名（任意・キーワード検索）</div>
+      <input id="taskEditFacility" class="att-input" type="text" autocomplete="off" value="${(t.facility||'').replace(/"/g,'&quot;')}" oninput="renderFacilitySuggestions(this.value,'taskEditFacilitySug','taskEditFacility')">
+      <div id="taskEditFacilitySug" class="suggestions" style="display:none"></div>
     </div>
     <div class="att-section">
       <div class="att-label">依頼者（任意）</div>
@@ -4232,7 +4260,7 @@ function saveTaskEdit(id) {
   const shared = document.getElementById('taskEditShareToggle').checked;
   const assignedTo = shared ? document.getElementById('taskEditAssignee').value : '';
   const status = document.getElementById('taskEditStatus');
-  if (!facility || !content) { alert('施設名とタスク内容を入力してください'); return; }
+  if (!content) { alert('タスク内容を入力してください'); return; }
   status.textContent = '保存中...';
   status.style.color = '#888';
   const params = new URLSearchParams({ type: 'update_task', id, facility, contactPerson, content, dueDate, assignedTo, shared: shared ? '1' : '0', user: currentUser });
@@ -4314,7 +4342,7 @@ function submitTask() {
   const shared = document.getElementById('taskShareToggle').checked;
   const assignedTo = shared ? document.getElementById('taskAssignee').value : '';
   const status = document.getElementById('taskSubmitStatus');
-  if (!facility || !content) { alert('施設名と依頼内容を入力してください'); return; }
+  if (!content) { alert('依頼内容を入力してください'); return; }
   status.textContent = '送信中...';
   status.style.color = '#888';
   const id = (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2)));
@@ -4334,6 +4362,8 @@ function submitTask() {
       status.textContent = '✅ 登録しました';
       status.style.color = '#43a047';
       document.getElementById('taskFacility').value = '';
+      const taskFacSug = document.getElementById('taskFacilitySug');
+      if (taskFacSug) taskFacSug.style.display = 'none';
       document.getElementById('taskContactPerson').value = '';
       document.getElementById('taskContent').value = '';
       document.getElementById('taskDueDate').value = '';
