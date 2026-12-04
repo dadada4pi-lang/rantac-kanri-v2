@@ -912,6 +912,34 @@ input.att-input[type="time"]{min-width:0}
     <button class="btn-submit" onclick="submitTask()">登録する</button>
     <div id="taskSubmitStatus" style="text-align:center;font-size:13px;margin-top:8px"></div>
   </div>
+  <div id="taskOpsFormSection" style="padding:12px;display:none">
+    <div class="sec-label" style="margin-bottom:8px">営業への依頼を新規登録</div>
+    <div class="att-section">
+      <div class="att-label">誰に</div>
+      <select id="taskOpsTarget" class="att-input">
+        <option value="">選択してください</option>
+        <option value="yamada">山田</option>
+        <option value="imura">井村</option>
+        <option value="goto">後藤</option>
+        <option value="sato">佐藤</option>
+      </select>
+    </div>
+    <div class="att-section">
+      <div class="att-label">何を（任意）</div>
+      <textarea id="taskOpsContent" style="width:100%;box-sizing:border-box;min-height:70px;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:14px;font-family:inherit" placeholder="例：見積もりを確認してほしい"></textarea>
+    </div>
+    <div class="att-section">
+      <div class="att-label">いつまでに（任意）</div>
+      <input id="taskOpsDueDate" class="att-input" type="date">
+    </div>
+    <div class="att-section">
+      <div class="att-label">写真（任意）</div>
+      <input id="taskOpsPhoto" type="file" accept="image/*" style="width:100%">
+      <div id="taskOpsPhotoPreview" style="margin-top:6px"></div>
+    </div>
+    <button class="btn-submit" onclick="submitOpsTask()">登録する</button>
+    <div id="taskOpsSubmitStatus" style="text-align:center;font-size:13px;margin-top:8px"></div>
+  </div>
   <div style="padding:0 12px;display:flex;gap:6px;flex-wrap:wrap">
     <button class="btn-secondary task-filter-btn" data-status="" onclick="setTaskFilter('')" style="flex:1;min-width:70px">全て</button>
     <button class="btn-secondary task-filter-btn" data-status="未対応" onclick="setTaskFilter('未対応')" style="flex:1;min-width:70px">未対応</button>
@@ -3989,6 +4017,7 @@ let _taskListCache = [];
 let _currentTaskId = null;
 let _taskEditMode = false;
 let _taskPhotoDataUrl = '';
+let _taskOpsPhotoDataUrl = '';
 
 function isTaskManager(u) { return TASK_MANAGERS.includes(u || currentUser); }
 
@@ -4023,7 +4052,7 @@ function selectTaskFacility(inputId, sugId, name) {
 function myVisibleTasks(list) {
   if (isTaskManager(currentUser)) return list;
   if (OPS_USERS.includes(currentUser)) return list.filter(t => t.shared);
-  return list.filter(t => t.requestedBy === currentUser);
+  return list.filter(t => t.requestedBy === currentUser || t.assignedTo === currentUser);
 }
 
 function toggleTaskShareUI() {
@@ -4092,7 +4121,17 @@ function renderTaskScreen() {
   if (shareToggle) shareToggle.checked = true;
   toggleTaskShareUI();
   const formSection = document.getElementById('taskFormSection');
-  if (formSection) formSection.style.display = OPS_USERS.includes(currentUser) ? 'none' : '';
+  const opsFormSection = document.getElementById('taskOpsFormSection');
+  const isOps = OPS_USERS.includes(currentUser);
+  if (formSection) formSection.style.display = isOps ? 'none' : '';
+  if (opsFormSection) opsFormSection.style.display = isOps ? '' : 'none';
+  if (isOps) {
+    const opsPhotoInput = document.getElementById('taskOpsPhoto');
+    if (opsPhotoInput) opsPhotoInput.value = '';
+    const opsPreview = document.getElementById('taskOpsPhotoPreview');
+    if (opsPreview) opsPreview.innerHTML = '';
+    _taskOpsPhotoDataUrl = '';
+  }
   setTaskFilter(_taskFilter);
   const listEl = document.getElementById('taskList');
   listEl.innerHTML = '<div style="text-align:center;color:#888;padding:20px;font-size:13px">読み込み中...</div>';
@@ -4332,6 +4371,15 @@ document.addEventListener('change', function(e) {
       if (preview) preview.innerHTML = `<img src="${dataUrl}" style="max-width:160px;border-radius:8px">`;
     });
   }
+  if (e.target && e.target.id === 'taskOpsPhoto') {
+    const file = e.target.files[0];
+    const preview = document.getElementById('taskOpsPhotoPreview');
+    if (!file) { _taskOpsPhotoDataUrl = ''; if (preview) preview.innerHTML = ''; return; }
+    resizeImageFile(file).then(dataUrl => {
+      _taskOpsPhotoDataUrl = dataUrl;
+      if (preview) preview.innerHTML = `<img src="${dataUrl}" style="max-width:160px;border-radius:8px">`;
+    });
+  }
 });
 
 let _taskSubmitting = false;
@@ -4385,6 +4433,52 @@ function submitTask() {
       status.textContent = '❌ 送信に失敗しました';
       status.style.color = '#e53935';
       _taskSubmitting = false;
+      if (submitBtn) submitBtn.disabled = false;
+    });
+}
+
+let _taskOpsSubmitting = false;
+function submitOpsTask() {
+  if (_taskOpsSubmitting) return;
+  const target = document.getElementById('taskOpsTarget').value;
+  const content = document.getElementById('taskOpsContent').value.trim();
+  const dueDate = document.getElementById('taskOpsDueDate').value;
+  const status = document.getElementById('taskOpsSubmitStatus');
+  if (!target) { alert('誰に依頼するか選択してください'); return; }
+  _taskOpsSubmitting = true;
+  const submitBtn = document.querySelector('#taskOpsFormSection .btn-submit');
+  if (submitBtn) submitBtn.disabled = true;
+  status.textContent = '送信中...';
+  status.style.color = '#888';
+  const id = (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2)));
+  const params = new URLSearchParams({ type: 'save_task', id, facility: '', contactPerson: '', content, dueDate, assignedTo: target, requestedBy: currentUser, shared: '1' });
+  fetch(GAS_URL + '?' + params.toString(), { mode: 'no-cors' })
+    .then(() => {
+      if (!_taskOpsPhotoDataUrl) return Promise.resolve();
+      const base64 = _taskOpsPhotoDataUrl.split(',')[1] || '';
+      const fd = new FormData();
+      fd.append('type', 'upload_task_photo');
+      fd.append('id', id);
+      fd.append('imageData', base64);
+      fd.append('mimeType', 'image/jpeg');
+      return fetch(GAS_URL, { method: 'POST', mode: 'no-cors', body: fd });
+    })
+    .then(() => {
+      status.textContent = '✅ 登録しました';
+      status.style.color = '#43a047';
+      document.getElementById('taskOpsTarget').value = '';
+      document.getElementById('taskOpsContent').value = '';
+      document.getElementById('taskOpsDueDate').value = '';
+      document.getElementById('taskOpsPhoto').value = '';
+      document.getElementById('taskOpsPhotoPreview').innerHTML = '';
+      _taskOpsPhotoDataUrl = '';
+      _taskOpsSubmitting = false;
+      renderTaskScreen();
+    })
+    .catch(() => {
+      status.textContent = '❌ 送信に失敗しました';
+      status.style.color = '#e53935';
+      _taskOpsSubmitting = false;
       if (submitBtn) submitBtn.disabled = false;
     });
 }
