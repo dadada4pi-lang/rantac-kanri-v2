@@ -4060,7 +4060,7 @@ function renderTaskList() {
   listEl.innerHTML = list.map(t => {
     const color = TASK_STATUS_COLOR[t.status] || '#888';
     const dueStr = t.dueDate ? `<span style="font-size:12px;color:#888;margin-left:8px">期限 ${t.dueDate}</span>` : '';
-    const assigneeStr = t.shared ? (t.assignedTo ? (USER_NAMES[t.assignedTo] || t.assignedTo) : '未定') : '共有なし（自分用メモ）';
+    const assigneeStr = t.shared ? ('依頼先: ' + (t.assignedTo ? (USER_NAMES[t.assignedTo] || t.assignedTo) : '未定')) : '共有なし（自分用メモ）';
     const photoMark = t.photoId ? '<span style="font-size:12px;margin-left:6px">📷</span>' : '';
     const contactStr = t.contactPerson ? `<span style="font-size:12px;color:#888;margin-left:8px">面談者: ${t.contactPerson}</span>` : '';
     return `<div onclick="openTaskDetail('${t.id}')" style="background:#fff;border:1px solid #eee;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.05);cursor:pointer">
@@ -4069,7 +4069,7 @@ function renderTaskList() {
         <span style="background:${color};color:#fff;border-radius:12px;padding:4px 12px;font-size:14px;font-weight:700;white-space:nowrap">${t.status}</span>
       </div>
       <div style="font-size:16px;color:#222;white-space:pre-wrap;margin:8px 0;font-weight:600">${t.content||''}</div>
-      <div style="font-size:13px;color:#888">依頼者: ${USER_NAMES[t.requestedBy]||t.requestedBy||''} → ${assigneeStr}${contactStr}${dueStr}</div>
+      <div style="font-size:13px;color:#888">担当者: ${USER_NAMES[t.requestedBy]||t.requestedBy||''} → ${assigneeStr}${contactStr}${dueStr}</div>
     </div>`;
   }).join('');
 }
@@ -4099,7 +4099,7 @@ function renderTaskDetailBody() {
   }).join('');
   const contactHtml = t.contactPerson ? `<div style="font-size:16px;color:#333;margin-top:6px">依頼者: <b>${t.contactPerson}</b></div>` : '';
   const shareHtml = t.shared
-    ? `<div style="font-size:16px;color:#333;margin-top:6px">担当者: <b>${t.assignedTo ? (USER_NAMES[t.assignedTo]||t.assignedTo) : '未定'}</b></div>`
+    ? `<div style="font-size:16px;color:#333;margin-top:6px">依頼先: <b>${t.assignedTo ? (USER_NAMES[t.assignedTo]||t.assignedTo) : '未定'}</b></div>`
     : `<div style="font-size:15px;color:#e67e00;margin-top:6px;font-weight:700">共有なし（自分用メモ）</div>`;
   body.innerHTML = `<div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:20px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
@@ -4113,7 +4113,7 @@ function renderTaskDetailBody() {
       <div style="font-size:20px;color:#222;white-space:pre-wrap;font-weight:700">${t.content||''}</div>
     </div>
     ${shareHtml}
-    <div style="font-size:14px;color:#888;margin-top:6px">登録者: ${USER_NAMES[t.requestedBy]||t.requestedBy||''}</div>
+    <div style="font-size:14px;color:#888;margin-top:6px">担当者: ${USER_NAMES[t.requestedBy]||t.requestedBy||''}</div>
     ${photoHtml}
     <div class="sec-label" style="margin:20px 0 8px;font-size:15px">進捗</div>
     <div style="display:flex;gap:8px">${statusButtons}</div>
@@ -4173,7 +4173,7 @@ function renderTaskEditForm(t) {
         業務に共有する
       </label>
       <div id="taskEditAssigneeWrap" style="margin-top:8px;display:${t.shared ? '' : 'none'}">
-        <div class="att-label">担当者</div>
+        <div class="att-label">依頼先</div>
         <select id="taskEditAssignee" class="att-input">
           <option value="" ${!t.assignedTo ? 'selected' : ''}>未定</option>
           <option value="tajima" ${t.assignedTo==='tajima' ? 'selected' : ''}>田嶋</option>
