@@ -4221,7 +4221,8 @@ function renderTaskDetailBody() {
         const el = document.getElementById('taskPhotoView');
         if (!el) return;
         if (d && d.data) {
-          el.outerHTML = `<img src="data:${d.mimeType};base64,${d.data}" style="width:100%;border-radius:10px;margin-top:10px">`;
+          const dataUrl = `data:${d.mimeType};base64,${d.data}`;
+          el.outerHTML = `<img src="${dataUrl}" onclick="openTaskPhotoLightbox('${dataUrl}')" style="width:100%;border-radius:10px;margin-top:10px;cursor:zoom-in">`;
         } else {
           el.textContent = '写真の読み込みに失敗しました';
         }
@@ -4231,6 +4232,14 @@ function renderTaskDetailBody() {
         if (el) el.textContent = '写真の読み込みに失敗しました';
       });
   }
+}
+
+function openTaskPhotoLightbox(dataUrl) {
+  const overlay = document.createElement('div');
+  overlay.onclick = () => overlay.remove();
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
+  overlay.innerHTML = `<img src="${dataUrl}" style="max-width:100%;max-height:100%;object-fit:contain">`;
+  document.body.appendChild(overlay);
 }
 
 function startTaskEdit() {
