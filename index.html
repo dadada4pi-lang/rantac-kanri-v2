@@ -4173,7 +4173,7 @@ function renderTaskDetailBody() {
     ${photoHtml}
     <div class="sec-label" style="margin:20px 0 8px;font-size:15px">進捗</div>
     <div style="display:flex;gap:8px">${statusButtons}</div>
-    <button onclick="deleteTask('${t.id}')" style="width:100%;margin-top:18px;background:none;border:1px solid #e53935;color:#e53935;border-radius:10px;padding:12px 0;font-size:15px;cursor:pointer">このタスクを削除</button>
+    ${t.status === '完了' ? `<button onclick="deleteTask('${t.id}')" style="width:100%;margin-top:18px;background:none;border:1px solid #e53935;color:#e53935;border-radius:10px;padding:12px 0;font-size:15px;cursor:pointer">このタスクを削除</button>` : ''}
   </div>`;
   if (t.photoId) {
     fetch(GAS_URL + '?type=get_task_photo&id=' + encodeURIComponent(t.photoId))
