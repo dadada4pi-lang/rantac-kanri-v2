@@ -4022,7 +4022,7 @@ function selectTaskFacility(inputId, sugId, name) {
 // 営業は自分が登録したものだけが見える（個人ごとの管理にするため）。
 function myVisibleTasks(list) {
   if (isTaskManager(currentUser)) return list;
-  if (OPS_USERS.includes(currentUser)) return list.filter(t => t.shared && (t.assignedTo === currentUser || !t.assignedTo));
+  if (OPS_USERS.includes(currentUser)) return list.filter(t => t.shared);
   return list.filter(t => t.requestedBy === currentUser);
 }
 
@@ -4040,7 +4040,7 @@ function loadTaskHomeBadge() {
     .then(r => r.json())
     .then(list => {
       if (!Array.isArray(list)) { badge.style.display = 'none'; return; }
-      const count = list.filter(t => t.shared && (t.assignedTo === currentUser || !t.assignedTo) && t.status !== '完了').length;
+      const count = list.filter(t => t.shared && t.status !== '完了').length;
       if (count > 0) { badge.textContent = count; badge.style.display = ''; } else { badge.style.display = 'none'; }
     })
     .catch(() => { badge.style.display = 'none'; });
