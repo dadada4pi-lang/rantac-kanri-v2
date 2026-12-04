@@ -4212,7 +4212,7 @@ function renderTaskDetailBody() {
     ${photoHtml}
     <div class="sec-label" style="margin:20px 0 8px;font-size:15px">進捗</div>
     <div style="display:flex;gap:8px">${statusButtons}</div>
-    ${t.status === '完了' ? `<button onclick="deleteTask('${t.id}')" style="width:100%;margin-top:18px;background:none;border:1px solid #e53935;color:#e53935;border-radius:10px;padding:12px 0;font-size:15px;cursor:pointer">このタスクを削除</button>` : ''}
+    ${t.status === '完了' ? `<button id="taskDeleteBtn" onclick="deleteTask('${t.id}')" style="width:100%;margin-top:18px;background:none;border:1px solid #e53935;color:#e53935;border-radius:10px;padding:12px 0;font-size:15px;cursor:pointer">このタスクを削除</button>` : ''}
   </div>`;
   if (t.photoId) {
     fetch(GAS_URL + '?type=get_task_photo&id=' + encodeURIComponent(t.photoId))
@@ -4326,11 +4326,27 @@ function setTaskStatus(id, status) {
     .catch(() => { alert('更新に失敗しました'); });
 }
 
+let _taskDeleteArmed = false;
 function deleteTask(id) {
-  if (!confirm('このタスクを削除しますか？')) return;
+  const btn = document.getElementById('taskDeleteBtn');
+  if (!_taskDeleteArmed) {
+    _taskDeleteArmed = true;
+    if (btn) { btn.textContent = 'もう一度タップで削除します'; btn.style.background = '#e53935'; btn.style.color = '#fff'; }
+    setTimeout(() => {
+      _taskDeleteArmed = false;
+      const b = document.getElementById('taskDeleteBtn');
+      if (b) { b.textContent = 'このタスクを削除'; b.style.background = 'none'; b.style.color = '#e53935'; }
+    }, 3000);
+    return;
+  }
+  _taskDeleteArmed = false;
+  if (btn) { btn.disabled = true; btn.textContent = '削除中...'; }
   fetch(GAS_URL + '?type=delete_task&id=' + encodeURIComponent(id))
     .then(() => { goTo('taskScreen'); loadTaskHomeBadge(); })
-    .catch(() => { alert('削除に失敗しました'); });
+    .catch(() => {
+      alert('削除に失敗しました');
+      if (btn) { btn.disabled = false; btn.textContent = 'このタスクを削除'; btn.style.background = 'none'; btn.style.color = '#e53935'; }
+    });
 }
 
 // 写真はモバイル撮影だと数MBになることが多いため、長辺1280pxにリサイズして
