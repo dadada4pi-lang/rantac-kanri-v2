@@ -870,6 +870,7 @@ input.att-input[type="time"]{min-width:0}
     <button class="back-btn" onclick="goTo('homeScreen')">←</button>
     <span>依頼タスク</span>
     <button onclick="reloadCurrentScreen()" style="background:none;border:none;font-size:18px;cursor:pointer;color:#888;padding:4px 6px;margin-left:auto" title="リロード">↻</button>
+    <a href="javascript:logoClick()" style="display:inline-block"><img src="logo.png" class="topbar-logo" alt="RANTAC"></a>
   </div>
   <div id="taskFormSection" style="padding:12px">
     <div class="sec-label" style="margin-bottom:8px">新規登録</div>
@@ -1000,7 +1001,8 @@ function reloadCurrentScreen(){ goTo(_currentScreen); }
 
 function goTo(id, _fromPop){
   _currentScreen = id;
-  if (id !== 'deliveryPlanScreen') { try { localStorage.removeItem('_lastScreen'); } catch(e){} }
+  if (id === 'taskScreen') { try { localStorage.setItem('_lastScreen', 'taskScreen'); } catch(e){} }
+  else if (id !== 'deliveryPlanScreen') { try { localStorage.removeItem('_lastScreen'); } catch(e){} }
   if (!_fromPop) {
     if (id === 'homeScreen') history.replaceState({screen: id}, '', location.pathname);
     else history.pushState({screen: id}, '', location.pathname);
@@ -5950,6 +5952,12 @@ updateUserUI();
     _deliveryPlanWeekStart = savedWeek || fmtDateYMD(getMondayOf(new Date()));
     goTo('deliveryPlanScreen');
     loadDeliveryPlan();
+    return;
+  }
+  if (currentUser && lastScreen === 'taskScreen') {
+    updateUserUI();
+    loadCompanyCal();
+    goTo('taskScreen');
     return;
   }
   if (currentUser) {
