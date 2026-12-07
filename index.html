@@ -355,16 +355,17 @@ input.att-input[type="time"]{min-width:0}
     <div class="home-greeting">お疲れ様です</div>
     <div id="todayOffBox" style="margin:10px 0" class="full-mode-only"></div>
     <div id="announceHomeBox" style="margin:10px 0" class="full-mode-only"></div>
-    <button class="btn-home-go" onclick="goTo('methodScreen')">配達に行く</button>
+    <button class="btn-home-go" id="deliveryGoBtn" onclick="goTo('methodScreen')">配達に行く</button>
+    <button class="btn-home-go" id="taskGoBtn" style="display:none" onclick="goTo('taskScreen')">やることリスト<span id="taskBadge" style="display:none;background:#e53935;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:8px"></span></button>
     <div class="home-list">
       <button class="home-list-item full-mode-only" id="attBtn" onclick="openAttendance()">出退勤を記録する<span class="home-list-chevron">›</span></button>
       <button class="home-list-item full-mode-only" id="reportBtn" onclick="openReport()">報告書を作成する<span class="home-list-chevron">›</span></button>
       <button class="home-list-item" onclick="goTo('delivLogScreen')">配達記録を見る<span class="home-list-chevron">›</span></button>
       <button class="home-list-item" onclick="openDeliveryPlan()">配達予定を見る<span class="home-list-chevron">›</span></button>
+      <button class="home-list-item" id="deliveryListBtn" style="display:none" onclick="goTo('methodScreen')">配達に行く<span class="home-list-chevron">›</span></button>
       <button class="home-list-item" onclick="goTo('listScreen')">顧客一覧を見る<span class="home-list-chevron">›</span></button>
       <button class="home-list-item full-mode-only" onclick="goTo('calendarScreen')">会社カレンダーを見る<span class="home-list-chevron">›</span></button>
       <button class="home-list-item full-mode-only" id="myDataBtn" onclick="goTo('myDataScreen')">全員の出退勤・報告書を見る<span class="home-list-chevron">›</span></button>
-      <button class="home-list-item full-mode-only" id="taskBtn" style="display:none" onclick="goTo('taskScreen')">依頼タスク<span id="taskBadge" style="display:none;background:#e53935;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:8px"></span><span class="home-list-chevron">›</span></button>
     </div>
     <div id="todayDeliveryBox" style="display:none;margin-top:16px"></div>
     <div style="margin-top:12px;text-align:center">
@@ -868,7 +869,7 @@ input.att-input[type="time"]{min-width:0}
 <div id="taskScreen" class="screen">
   <div class="screen-header" style="display:flex;align-items:center;gap:8px">
     <button class="back-btn" onclick="goTo('homeScreen')">←</button>
-    <span>依頼タスク</span>
+    <span>やることリスト</span>
     <button onclick="reloadCurrentScreen()" style="background:none;border:none;font-size:18px;cursor:pointer;color:#888;padding:4px 6px;margin-left:auto" title="リロード">↻</button>
     <a href="javascript:logoClick()" style="display:inline-flex;align-items:center"><img src="logo.png" alt="RANTAC" style="height:26px"></a>
   </div>
@@ -3026,8 +3027,13 @@ function updateUserUI() {
   const noRep = currentUser === 'tajima' || currentUser === 'horiuchi';
   const myDataLabel = isManager ? '全員の出退勤・報告書を見る' : noRep ? '自分の出退勤を見る' : '自分の出退勤・報告書を見る';
   if (myDataBtn) myDataBtn.innerHTML = myDataLabel + '<span class="home-list-chevron">›</span>';
-  const taskBtn = document.getElementById('taskBtn');
-  if (taskBtn) taskBtn.style.display = (isManager || TASK_USERS.includes(currentUser)) ? '' : 'none';
+  const hasTask = isManager || TASK_USERS.includes(currentUser);
+  const taskGoBtn = document.getElementById('taskGoBtn');
+  const deliveryGoBtn = document.getElementById('deliveryGoBtn');
+  const deliveryListBtn = document.getElementById('deliveryListBtn');
+  if (taskGoBtn) taskGoBtn.style.display = hasTask ? '' : 'none';
+  if (deliveryGoBtn) deliveryGoBtn.style.display = hasTask ? 'none' : '';
+  if (deliveryListBtn) deliveryListBtn.style.display = hasTask ? '' : 'none';
   updateHomeDate();
   renderTodayDelivery();
   const at = document.getElementById('attTitle');
