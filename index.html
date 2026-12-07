@@ -363,6 +363,7 @@ input.att-input[type="time"]{min-width:0}
       <button class="home-list-item" onclick="goTo('delivLogScreen')">配達記録を見る<span class="home-list-chevron">›</span></button>
       <button class="home-list-item" onclick="openDeliveryPlan()">配達予定を見る<span class="home-list-chevron">›</span></button>
       <button class="home-list-item" id="deliveryListBtn" style="display:none" onclick="goTo('methodScreen')">配達に行く<span class="home-list-chevron">›</span></button>
+      <button class="home-list-item" id="taskListBtn" style="display:none" onclick="goTo('taskScreen')">やることリスト<span class="home-list-chevron">›</span></button>
       <button class="home-list-item" onclick="goTo('listScreen')">顧客一覧を見る<span class="home-list-chevron">›</span></button>
       <button class="home-list-item full-mode-only" onclick="goTo('calendarScreen')">会社カレンダーを見る<span class="home-list-chevron">›</span></button>
       <button class="home-list-item full-mode-only" id="myDataBtn" onclick="goTo('myDataScreen')">全員の出退勤・報告書を見る<span class="home-list-chevron">›</span></button>
@@ -3028,12 +3029,15 @@ function updateUserUI() {
   const myDataLabel = isManager ? '全員の出退勤・報告書を見る' : noRep ? '自分の出退勤を見る' : '自分の出退勤・報告書を見る';
   if (myDataBtn) myDataBtn.innerHTML = myDataLabel + '<span class="home-list-chevron">›</span>';
   const hasTask = isManager || TASK_USERS.includes(currentUser);
+  const swapGo = hasTask && currentUser !== 'yamada';
   const taskGoBtn = document.getElementById('taskGoBtn');
   const deliveryGoBtn = document.getElementById('deliveryGoBtn');
   const deliveryListBtn = document.getElementById('deliveryListBtn');
-  if (taskGoBtn) taskGoBtn.style.display = hasTask ? '' : 'none';
-  if (deliveryGoBtn) deliveryGoBtn.style.display = hasTask ? 'none' : '';
-  if (deliveryListBtn) deliveryListBtn.style.display = hasTask ? '' : 'none';
+  const taskListBtn = document.getElementById('taskListBtn');
+  if (taskGoBtn) taskGoBtn.style.display = swapGo ? '' : 'none';
+  if (deliveryGoBtn) deliveryGoBtn.style.display = swapGo ? 'none' : '';
+  if (deliveryListBtn) deliveryListBtn.style.display = swapGo ? '' : 'none';
+  if (taskListBtn) taskListBtn.style.display = (hasTask && !swapGo) ? '' : 'none';
   updateHomeDate();
   renderTodayDelivery();
   const at = document.getElementById('attTitle');
