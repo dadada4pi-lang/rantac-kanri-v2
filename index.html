@@ -895,7 +895,7 @@ input.att-input[type="time"]{min-width:0}
     </div>
     <div id="taskShareSection" class="att-section">
       <label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer">
-        <input id="taskShareToggle" type="checkbox" checked onchange="toggleTaskShareUI()" style="width:18px;height:18px">
+        <input id="taskShareToggle" type="checkbox" onchange="toggleTaskShareUI()" style="width:18px;height:18px">
         業務に共有する
       </label>
       <div id="taskAssigneeWrap" style="margin-top:8px">
@@ -4131,7 +4131,7 @@ function renderTaskScreen() {
   if (preview) preview.innerHTML = '';
   _taskPhotoDataUrl = '';
   const shareToggle = document.getElementById('taskShareToggle');
-  if (shareToggle) shareToggle.checked = true;
+  if (shareToggle) shareToggle.checked = false;
   toggleTaskShareUI();
   const formSection = document.getElementById('taskFormSection');
   const opsFormSection = document.getElementById('taskOpsFormSection');
@@ -4458,7 +4458,7 @@ function submitTask() {
       document.getElementById('taskContent').value = '';
       document.getElementById('taskDueDate').value = '';
       document.getElementById('taskAssignee').value = '';
-      document.getElementById('taskShareToggle').checked = true;
+      document.getElementById('taskShareToggle').checked = false;
       toggleTaskShareUI();
       document.getElementById('taskPhoto').value = '';
       document.getElementById('taskPhotoPreview').innerHTML = '';
