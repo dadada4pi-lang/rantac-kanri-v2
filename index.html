@@ -4182,6 +4182,10 @@ function renderTaskList() {
     const photoMark = t.photoId ? '<span style="font-size:12px;margin-left:6px">📷</span>' : '';
     const createdStr = t.createdAt ? fmtTaskDate(t.createdAt) : '';
     const dueMark = t.dueDate ? `<div style="font-size:12px;color:#c62828;font-weight:700;margin-top:4px">期限: ${fmtTaskDueDate(t.dueDate)}</div>` : '';
+    const noteMark = t.progressNote ? `<div style="display:flex;gap:6px;align-items:flex-start;margin-top:10px;background:#fff8e1;border-radius:8px;padding:8px 10px">
+        <span style="font-size:13px">📝</span>
+        <div style="font-size:13px;color:#7a5c00;white-space:pre-wrap;line-height:1.4">${t.progressNote}</div>
+      </div>` : '';
     return `<div onclick="openTaskDetail('${t.id}')" style="background:#fff;border:1px solid #eee;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.05);cursor:pointer">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
         <div style="font-size:19px;font-weight:800;color:${headerColor}">${USER_NAMES[t.requestedBy]||t.requestedBy||''} → ${toLabel}</div>
@@ -4193,6 +4197,7 @@ function renderTaskList() {
       </div>
       ${dueMark}
       <div style="font-size:15px;color:#222;white-space:pre-wrap;margin-top:8px">${t.content||''}</div>
+      ${noteMark}
     </div>`;
   }).join('');
 }
