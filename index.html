@@ -919,14 +919,8 @@ input.att-input[type="time"]{min-width:0}
   <div id="taskOpsFormSection" style="padding:12px;display:none">
     <div class="sec-label" style="margin-bottom:8px">営業への依頼を新規登録</div>
     <div class="att-section">
-      <div class="att-label">誰に</div>
-      <select id="taskOpsTarget" class="att-input">
-        <option value="">選択してください</option>
-        <option value="yamada">山田</option>
-        <option value="imura">井村</option>
-        <option value="goto">後藤</option>
-        <option value="sato">佐藤</option>
-      </select>
+      <div class="att-label">誰に（複数選択可・同じ内容を一括登録できます）</div>
+      <div id="taskOpsTargetList" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
     <div class="att-section">
       <div class="att-label">何を（任意）</div>
@@ -4146,9 +4140,11 @@ function renderTaskScreen() {
   const formSection = document.getElementById('taskFormSection');
   const opsFormSection = document.getElementById('taskOpsFormSection');
   const isOps = OPS_USERS.includes(currentUser);
+  const showOpsForm = isOps || currentUser === 'yamada';
   if (formSection) formSection.style.display = isOps ? 'none' : '';
-  if (opsFormSection) opsFormSection.style.display = isOps ? '' : 'none';
-  if (isOps) {
+  if (opsFormSection) opsFormSection.style.display = showOpsForm ? '' : 'none';
+  if (showOpsForm) {
+    renderOpsTargetList();
     const opsPhotoInput = document.getElementById('taskOpsPhoto');
     if (opsPhotoInput) opsPhotoInput.value = '';
     const opsPreview = document.getElementById('taskOpsPhotoPreview');
@@ -4521,36 +4517,57 @@ function submitTask() {
     });
 }
 
+const OPS_TARGET_CANDIDATES = ['yamada', 'imura', 'goto', 'sato'];
+function renderOpsTargetList() {
+  const wrap = document.getElementById('taskOpsTargetList');
+  if (!wrap) return;
+  const candidates = OPS_TARGET_CANDIDATES.filter(u => u !== currentUser);
+  wrap.innerHTML = `<label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;font-weight:700;color:var(--blue)">
+      <input type="checkbox" id="taskOpsTargetAll" onchange="toggleOpsTargetAll(this.checked)" style="width:18px;height:18px">
+      全員
+    </label>` +
+    candidates.map(u => `<label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;margin-left:12px">
+      <input type="checkbox" class="taskOpsTargetCb" value="${u}" style="width:18px;height:18px">
+      ${USER_NAMES[u] || u}
+    </label>`).join('');
+}
+
+function toggleOpsTargetAll(checked) {
+  document.querySelectorAll('.taskOpsTargetCb').forEach(cb => { cb.checked = checked; });
+}
+
 let _taskOpsSubmitting = false;
 function submitOpsTask() {
   if (_taskOpsSubmitting) return;
-  const target = document.getElementById('taskOpsTarget').value;
+  const targets = Array.from(document.querySelectorAll('.taskOpsTargetCb:checked')).map(cb => cb.value);
   const content = document.getElementById('taskOpsContent').value.trim();
   const dueDate = document.getElementById('taskOpsDueDate').value;
   const status = document.getElementById('taskOpsSubmitStatus');
-  if (!target) { alert('誰に依頼するか選択してください'); return; }
+  if (!targets.length) { alert('誰に依頼するか選択してください'); return; }
   _taskOpsSubmitting = true;
   const submitBtn = document.querySelector('#taskOpsFormSection .btn-submit');
   if (submitBtn) submitBtn.disabled = true;
   status.textContent = '送信中...';
   status.style.color = '#888';
-  const id = (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2)));
-  const params = new URLSearchParams({ type: 'save_task', id, facility: '', contactPerson: '', content, dueDate, assignedTo: target, requestedBy: currentUser, shared: '1' });
-  fetch(GAS_URL + '?' + params.toString(), { mode: 'no-cors' })
-    .then(() => {
-      if (!_taskOpsPhotoDataUrl) return Promise.resolve();
-      const base64 = _taskOpsPhotoDataUrl.split(',')[1] || '';
+  const photoBase64 = _taskOpsPhotoDataUrl ? (_taskOpsPhotoDataUrl.split(',')[1] || '') : '';
+  const sendOne = (target) => {
+    const id = (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2) + '-' + target));
+    const params = new URLSearchParams({ type: 'save_task', id, facility: '', contactPerson: '', content, dueDate, assignedTo: target, requestedBy: currentUser, shared: '1' });
+    return fetch(GAS_URL + '?' + params.toString(), { mode: 'no-cors' }).then(() => {
+      if (!photoBase64) return Promise.resolve();
       const fd = new FormData();
       fd.append('type', 'upload_task_photo');
       fd.append('id', id);
-      fd.append('imageData', base64);
+      fd.append('imageData', photoBase64);
       fd.append('mimeType', 'image/jpeg');
       return fetch(GAS_URL, { method: 'POST', mode: 'no-cors', body: fd });
-    })
+    });
+  };
+  Promise.all(targets.map(sendOne))
     .then(() => {
-      status.textContent = '✅ 登録しました';
+      status.textContent = `✅ ${targets.length}件登録しました`;
       status.style.color = '#43a047';
-      document.getElementById('taskOpsTarget').value = '';
+      renderOpsTargetList();
       document.getElementById('taskOpsContent').value = '';
       document.getElementById('taskOpsDueDate').value = '';
       document.getElementById('taskOpsPhoto').value = '';
